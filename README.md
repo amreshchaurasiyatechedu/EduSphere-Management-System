@@ -1,251 +1,529 @@
 # EduSphere
 
-EduSphere is a Django-based school and college management system for managing student and staff records, role-aware portals, attendance, fees, academics, exams, timetables, notices, and events. It uses Django authentication and ORM-backed workflows, with MySQL 8 as the application database.
+**School and college operations, organized around one connected student record.**
 
-## Features
+EduSphere is a Django application for managing core school and college records and workflows: student and employee profiles, attendance, academic setup, fee collection, communications, and digital identity cards. It uses Django's ORM and authentication system with MySQL as its configured application database.
 
-- Role-aware sign-in and dashboards for Super Admin, School Admin, Teacher, Staff, Student, Parent, and Accountant accounts.
-- Student and staff registers, parent-child links, attendance, fee payment recording, and protected student, teacher, and staff photo uploads with previews.
-- Academic sessions, classes, sections, enrollments, subjects, exams, results, rooms, and conflict-checked timetables.
-- Fee categories and structures, student fee assignments, transactional payments, and printable payment reports.
-- Notices, events, notifications, leave requests, and administrative activity records.
-- Role-linked digital ID cards with random QR verification tokens, expiry/revocation checks, and permission-gated details.
-- Responsive light/dark interface, search and pagination, CSV export, PDF reports, and account recovery.
+[![Python](https://img.shields.io/badge/Python-Django%20runtime-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Django](https://img.shields.io/badge/Django-5.2-092E20?logo=django&logoColor=white)](https://www.djangoproject.com/)
+[![MySQL](https://img.shields.io/badge/Database-MySQL%208.0-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com/)
+[![Bootstrap](https://img.shields.io/badge/UI-Bootstrap%205-7952B3?logo=bootstrap&logoColor=white)](https://getbootstrap.com/)
+[![Chart.js](https://img.shields.io/badge/Charts-Chart.js-F5788D?logo=chartdotjs&logoColor=white)](https://www.chartjs.org/)
+
+[Open the GitHub repository](https://github.com/amreshchaurasiyatechedu/EduSphere-Management-System) · [Getting started](#getting-started) · [Testing](#testing) · [Security](#security)
+
+> **Project scope:** This repository contains an actively usable Django application, but does not include a published release, deployment configuration, or production-readiness certification. This README describes code that is present and calls out planned work separately.
+
+## Contents
+
+- [Overview](#overview)
+- [Implemented features](#implemented-features)
+- [Roles and permissions](#roles-and-permissions)
+- [Technology stack](#technology-stack)
+- [Architecture](#architecture)
+- [Repository structure](#repository-structure)
+- [Getting started](#getting-started)
+- [Environment configuration](#environment-configuration)
+- [Screenshots](#screenshots)
+- [Data model](#data-model)
+- [Security](#security)
+- [Testing](#testing)
+- [Roadmap and current scope](#roadmap-and-current-scope)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+- [License](#license)
+- [Author](#author)
+
+## Overview
+
+Schools and colleges often maintain student identity, staff details, attendance, academic setup, and fee records in disconnected processes. EduSphere brings those records into one Django-backed application with role-scoped access and related administrative workflows.
+
+The application is intended for institutional administrators and staff, as well as students and parents who need access to their own or explicitly linked records. Its purpose is to support day-to-day administration using a shared relational data model rather than separate, duplicate student identities.
+
+EduSphere is a single-institution application in its current form. Institution-level multi-tenancy, deployment automation, and operational infrastructure are not included in the repository.
+
+## Implemented features
+
+The features below are based on the configured Django apps, URL routes, views, and models in this repository.
+
+### Accounts and authentication
+
+- Custom Django user model with Super Admin, School Admin, Teacher, Staff, Student, Parent, and Accountant roles.
+- Sign in using a username or email address.
+- Admin-managed Student, Teacher, and Staff accounts linked to their existing profile records.
+- First-use password changes for newly provisioned accounts, Django password validation, and password reset flows.
+- Database-backed login throttling by account identifier and source IP.
+- Activity records for selected authentication and administrative actions.
+
+### Student, teacher, and staff records
+
+- Searchable, paginated student, teacher, and staff lists with profile details.
+- Student admission, class/section, guardian, contact, and optional address information.
+- Employee IDs, departments, designations, contact details, and teacher-specific qualification/specialization fields.
+- Optional profile images with server-side image validation and role-checked photo endpoints.
+- Parent profiles linked to students through explicit parent/student relationships.
+- Teacher access to student records is scoped to assigned groups and academic assignments; students and parents are scoped to their own or linked records.
+
+### Dashboard, attendance, and fees
+
+- Role-aware dashboard summaries, including attendance and fee collection figures where permitted.
+- Daily attendance records with present, absent, late, and excused statuses; a student can have one attendance record per date.
+- Fee categories, class/session fee structures, student fee assignments, and payment records.
+- Fee balances are derived from the assigned fee and its payments. Fee payments can be recorded against an assignment or directly against a student.
+- Transactional payment recording for assigned fees, printable PDF payment reports, and searchable payment history.
+
+### Academic administration
+
+School Admins can manage:
+
+- Academic sessions, classes, sections, and rooms.
+- Student enrollments and subject assignments.
+- Examinations, exam schedules, and results.
+- Weekly timetable entries, with validation for section, teacher, and room conflicts.
+
+The academic models and management workflows are implemented. Student- and parent-facing timetable and results pages are not present in the current navigation.
+
+### Communication and staff operations
+
+- Administrative management of notices and events, including publication and audience fields.
+- Leave application records with pending, approved, rejected, and cancelled statuses.
+- Append-only activity records for selected application actions.
+
+A notification data model exists, but a separate user-facing notification inbox is not currently exposed as a workflow.
+
+### Digital ID cards and verification
+
+- Authenticated users can access their own Digital ID page. Active, complete, linked Student, Teacher, and Staff profiles can receive a card automatically when saved or linked, subject to a current academic session.
+- Super Admins can browse the centralized card list, filter accounts, issue cards for other users, revoke cards, and explicitly update a card's saved identity.
+- Issuance reuses an existing non-revoked card for the current academic session; later sessions can have their own card records.
+- Issued card identity is saved as a snapshot. Later profile edits do not silently rewrite that snapshot; an authorized explicit update action records the changed fields.
+- Front/back card preview, browser printing, and two-page CR80-sized PDF downloads.
+- QR codes contain a cryptographically random verification URL token, not the student's personal data or a database ID.
+- Public verification reports card/account status and provides limited identity details. Additional details require authentication and the applicable role or Django permission.
+- Institution name, logo, contact details, address, and signature text are configurable for cards.
+
+School Admin is the application role used for principal-level administration; it is displayed as **Principal** on the relevant card layout. A Django staff account may be labeled **Admin** on its card, but **Admin** is not a separate `User.Role` choice.
+
+## Roles and permissions
+
+Role checks are enforced in views; navigation visibility is not the security boundary. A Django superuser receives elevated access through the application’s authorization helpers.
+
+| Application role | Verified access |
+|---|---|
+| **Super Admin** | Elevated system access. Can manage the centralized Digital ID list and issue, revoke, or explicitly update cards for other users. |
+| **School Admin** | Manages student, teacher, staff, and account records; attendance; academic setup; fee workflows; notices/events; leave records; and institution Digital ID settings. Displayed as **Principal** on a Digital ID card. |
+| **Teacher** | Views students within assigned class/subject scopes and can use attendance workflows. |
+| **Staff** | Uses the staff workspace and their linked employee record; does not receive administrative management access by virtue of the Staff role. |
+| **Student** | Accesses their own student portal information and own Digital ID. |
+| **Parent** | Accesses only students explicitly linked to their parent account, including the portal information exposed for those students. |
+| **Accountant** | Uses fee collection, fee setup, payment reporting, and related dashboard information. Student profile access is more limited than School Admin access. |
+
+The profile/account management views currently create linked login accounts for Students, Teachers, and Staff. Other application roles are supported by the user model and permission checks, but are not provisioned through that specific account-creation form.
 
 ## Technology stack
 
-- Python 3.13 and Django 5.2
-- MySQL 8.0 for application data; SQLite for the isolated automated test suite
-- HTML5, CSS3, JavaScript ES6+, Bootstrap 5, Bootstrap Icons, and Chart.js
-- Pillow for image handling, ReportLab for PDF exports, `qrcode[pil]` for local QR generation, and `python-dotenv` for local environment variables
+| Layer | Technologies | Notes |
+|---|---|---|
+| Runtime | Python | Python 3.13 is the project target; the repository does not declare a `python_requires` version. |
+| Web framework | Django `>=5.2,<5.3` | Django views, forms, templates, authentication, messages, and ORM. |
+| Database | MySQL 8.0 | Configured as the application database; PyMySQL is installed as the MySQL driver. |
+| Test database | SQLite | `edusphere.test_settings` selects SQLite for automated tests. |
+| Frontend | HTML, CSS, JavaScript | Server-rendered templates with custom responsive CSS and browser-side enhancements. |
+| UI libraries | Bootstrap 5, Bootstrap Icons, Inter | Loaded from public CDNs in the base template. |
+| Charts | Chart.js | Loaded from a public CDN for dashboard charts. |
+| File and report handling | Pillow, ReportLab, `qrcode[pil]` | Validated image uploads, PDF reports/cards, and locally generated QR images. |
+| Environment variables | `python-dotenv` | Loads a root `.env` file when present. |
 
-## Screenshots
+Frontend libraries are not installed from `requirements.txt`; the base template references public CDNs, so those assets require network access in the browser.
 
-No screenshots are checked into the repository yet. Add reviewed application screenshots to `docs/screenshots/` and link them here when available.
+## Architecture
 
-## Requirements
+EduSphere is a conventional server-rendered Django project. URL configuration dispatches requests to the core `school` app or to a domain app. Forms validate input, service functions handle selected transactional operations, and Django models persist the records through the ORM.
 
-- Python 3.13
-- Django 5.2
-- MySQL 8.0
-- Git
-- Pillow (profile photo uploads)
-- ReportLab (fee ledger and digital ID card PDF exports)
-- `qrcode[pil]` (private, server-generated digital ID QR codes)
+```mermaid
+flowchart LR
+    Browser[Browser: HTML, CSS, JavaScript] --> RootURLs[edusphere URL configuration]
+    RootURLs --> SchoolViews[school views]
+    RootURLs --> DomainViews[academics, finance, communication, operations views]
+    SchoolViews --> SchoolForms[school forms]
+    SchoolViews --> DomainServices[domain services]
+    DomainViews --> DomainForms[domain forms]
+    DomainViews --> DomainServices
+    SchoolForms --> ORM[Django ORM and models]
+    DomainForms --> ORM
+    DomainServices --> ORM
+    ORM --> MySQL[(MySQL application database)]
+    Auth[Django authentication and role checks] -. guards .-> SchoolViews
+    Auth -. guards .-> DomainViews
+```
 
-## Local setup (Windows PowerShell)
+### Django apps
 
-1. Install Python 3.13 and MySQL 8.0. Create a local database and application user (recommended instead of using the MySQL root account):
+| App | Responsibility |
+|---|---|
+| `school` | Custom user and core people records, attendance, fee-payment compatibility model, authentication, account/profile management, dashboards, Digital IDs, and core workflows. |
+| `apps.academics` | Academic sessions, classes, sections, enrollments, subjects, exam records, rooms, and timetables. |
+| `apps.finance` | Fee categories, fee structures, student fee assignments, and payment-related services. Its `Payment` model is a proxy for the existing `school.FeePayment` table. |
+| `apps.communication` | Notice, event, and notification data models and administrative notice/event workflows. |
+| `apps.operations` | Leave application records and activity logging. |
+| `edusphere` | Project settings and root URL, ASGI, and WSGI configuration. |
 
-   ```sql
-   CREATE DATABASE edusphere_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   CREATE USER 'edusphere'@'localhost' IDENTIFIED BY 'set-a-local-password';
-   GRANT ALL PRIVILEGES ON edusphere_db.* TO 'edusphere'@'localhost';
-   ```
+The `school.Staff` model is also a proxy over the existing `school.Employee` table; it does not create a second employee store.
 
-2. Create and activate a virtual environment, then install dependencies:
+## Repository structure
 
-   ```powershell
-   python -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   python -m pip install --upgrade pip
-   python -m pip install -r requirements.txt
-   ```
+```text
+.
+├── apps/
+│   ├── academics/       # Academic models, forms, services, views, URLs, tests
+│   ├── communication/   # Notice/event models and workflows
+│   ├── finance/         # Fee setup and payment services
+│   └── operations/      # Leave and activity records
+├── edusphere/           # Settings, root URLs, ASGI/WSGI, test settings
+├── school/
+│   ├── management/      # Local sample-data management command
+│   ├── migrations/      # Core schema migrations
+│   ├── views/           # Account, dashboard, ID, fee, attendance, and people views
+│   ├── models.py
+│   ├── forms.py
+│   ├── urls.py
+│   └── test_*.py        # Core workflow and regression tests
+├── static/
+│   ├── css/             # EduSphere and Digital ID styles
+│   ├── img/             # Favicon
+│   └── js/              # Shared and Digital ID interactions
+├── templates/
+│   ├── apps/
+│   ├── registration/
+│   └── school/
+├── media/               # Local runtime uploads; ignored by Git
+├── .env.example         # Safe environment-variable template
+├── manage.py
+└── requirements.txt
+```
 
-3. Create your local environment file:
+Secret `.env` files, SQLite databases, generated `staticfiles/`, Python bytecode, and runtime `media/` are excluded from the project tree above. Do not commit institutional or personal uploads.
 
-   ```powershell
-   Copy-Item .env.example .env
-   ```
+## Getting started
 
-   Edit `.env` and set `SECRET_KEY`, `DB_USER`, and `DB_PASSWORD`. The database name, host, and port default to `edusphere_db`, `127.0.0.1`, and `3306`. Do not commit `.env` or use development credentials in production.
+These instructions use Windows PowerShell and the MySQL settings in `edusphere.settings`.
 
-4. Create tables and an administrator account:
+### Prerequisites
 
-   ```powershell
-   python manage.py migrate
-   python manage.py createsuperuser
-   ```
+- Python 3.13 and `pip`.
+- MySQL Server 8.0.
+- Git.
+- A terminal with permission to create a virtual environment and local `.env` file.
 
-5. Optionally generate demonstration data as described below, then start the development server:
+### 1. Clone the repository
 
-   ```powershell
-   python manage.py runserver
-   ```
+```powershell
+git clone https://github.com/amreshchaurasiyatechedu/EduSphere-Management-System.git
+Set-Location .\EduSphere-Management-System
+```
 
-   Visit `http://127.0.0.1:8000/`. Sign in with the superuser account you created.
+### 2. Create and activate a virtual environment
 
-## Environment variables
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+```
 
-The local template is [.env.example](./.env.example). Settings read:
+If PowerShell blocks activation, use the Python executable in the virtual environment directly (for example, `.\.venv\Scripts\python.exe`) or follow your organization’s PowerShell policy.
 
-| Variable | Purpose |
-| --- | --- |
-| `SECRET_KEY` | Django signing key; required when `DEBUG=False`. |
-| `DEBUG` | Enables local development behavior. Keep `False` in production. |
-| `ALLOWED_HOSTS` | Comma-separated hostnames allowed to serve the app. |
-| `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | MySQL connection settings. |
-| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL` | SMTP settings for password reset delivery. |
-| `CSRF_TRUSTED_ORIGINS` | Optional comma-separated trusted HTTPS origins. |
-| `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | Optional HTTPS/HSTS controls; confirm domain coverage before enabling HSTS subdomains or preload. |
-| `PASSWORD_RESET_TIMEOUT` | Password-reset token lifetime in seconds (default: 86400). |
-| `LOGIN_THROTTLE_IDENTITY_ATTEMPTS`, `LOGIN_THROTTLE_IP_ATTEMPTS`, `LOGIN_THROTTLE_WINDOW` | Failed-login limits per account identifier and IP, and their rolling window in seconds. |
+### 3. Install Python dependencies
 
-With `DEBUG=True`, password reset emails use Django's console backend unless `EMAIL_BACKEND` is overridden. Production should use configured SMTP and secure credentials injected through the deployment environment.
+```powershell
+python -m pip install -r requirements.txt
+```
 
-## Sample data (local development only)
+### 4. Create a MySQL database and application user
 
-After migrations, generate a linked demonstration school dataset:
+Connect to MySQL with an administrative account and run SQL like the following, replacing the password placeholder with a strong local value:
+
+```sql
+CREATE DATABASE edusphere_db
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+
+CREATE USER 'edusphere_app'@'127.0.0.1'
+    IDENTIFIED BY 'replace-with-a-strong-local-password';
+
+GRANT ALL PRIVILEGES ON edusphere_db.*
+    TO 'edusphere_app'@'127.0.0.1';
+```
+
+Use an application-specific database user rather than MySQL `root`.
+
+### 5. Configure the environment
+
+Copy the safe template and edit `.env` with the database credentials and a generated Django secret:
+
+```powershell
+Copy-Item .env.example .env
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+Put the generated value in `SECRET_KEY` in `.env`. Set `DB_USER=edusphere_app` and `DB_PASSWORD` to the password used above.
+
+### 6. Apply migrations and create an administrator
+
+```powershell
+python manage.py migrate
+python manage.py createsuperuser
+```
+
+The created Django superuser has elevated EduSphere access. Use **Django Admin** at `/django-admin/` for bootstrap and platform-level maintenance.
+
+### 7. Start the development server
+
+```powershell
+python manage.py runserver
+```
+
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) and sign in with the superuser account. The custom sign-in form accepts a username or email address.
+
+### Optional local demonstration data
+
+After migrations, create linked demonstration records with:
 
 ```powershell
 python manage.py generate_sample_data
 ```
 
-The command prompts for a password and confirmation for newly created demo accounts. It refuses to run unless `DEBUG=True`, validates the chosen password with Django's configured validators, does not reset existing account passwords, and is safe to rerun without duplicating generated records. You may pass `--password` for non-interactive local use, but command-line arguments can be retained in shell history.
+The command only runs when `DEBUG=True`, prompts for a password and confirmation, validates the password, and does not reset existing account passwords. It can be rerun without intentionally duplicating its generated records. For non-interactive local use, `--password` is supported, but command-line arguments may be retained in shell history. Never use sample-data credentials or data in production.
 
-Generated usernames are `demo.superadmin`, `demo.admin`, `demo.teacher1` through `demo.teacher5`, `demo.student001` through `demo.student020`, and `demo.parent01` through `demo.parent10`. The password is only the value entered for that local run; no default demo password is embedded in the code or created in production.
+## Environment configuration
 
-Use Django Admin at `/django-admin/` for superuser bootstrap and platform-level maintenance. Authorized School Admins and Super Admins manage Student, Teacher, and Staff accounts through **Login accounts** in the application. Available roles are **Super Admin**, **School Admin**, **Teacher**, **Staff**, **Student**, **Parent**, and **Accountant**. Django superusers have global access; ordinary accounts default to the least-privileged Student role. Link student and teacher accounts on their profile records, create Parent profiles and link them to students, and assign teacher grade/section groups in Admin. Teachers without a class assignment see no student records.
+The repository’s [`.env.example`](./.env.example) contains blank credential fields and comments. The following is a safe local template; all values marked as replacements are placeholders, not credentials:
 
-Students, teachers, and staff can sign in with their username or institutional email. School Admins and Super Admins manage linked accounts from **Login accounts**. New accounts receive a unique temporary password at their institutional email and must change it before opening any dashboard. Admin credential resets revoke the existing password and send an expiring, single-use password-reset link; passwords are never displayed in the account-management interface. Users can also request a reset from the sign-in page. Configure the `EMAIL_*` settings in `.env` for delivery; development uses Django's console email backend. Account activation is controlled by the Django `is_active` setting.
+```dotenv
+SECRET_KEY=replace-with-a-generated-secret-key
+DEBUG=True
+ALLOWED_HOSTS=127.0.0.1,localhost
 
-Institutional email addresses are required and unique, but a domain allowlist is not configured because each deployment's official domain is institution-specific. Account administrators must enter the correct institutional address.
+DB_NAME=edusphere_db
+DB_USER=edusphere_app
+DB_PASSWORD=replace-with-your-local-database-password
+DB_HOST=127.0.0.1
+DB_PORT=3306
 
-Login failures are throttled per account identifier and source IP (5 and 20 failed attempts respectively within a 15-minute window by default). These limits can be adjusted with `LOGIN_THROTTLE_IDENTITY_ATTEMPTS`, `LOGIN_THROTTLE_IP_ATTEMPTS`, and `LOGIN_THROTTLE_WINDOW`. Reset links expire after 24 hours by default; `PASSWORD_RESET_TIMEOUT` can change this duration in seconds.
+EMAIL_HOST=localhost
+EMAIL_PORT=25
+EMAIL_HOST_USER=
+EMAIL_HOST_PASSWORD=
+EMAIL_USE_TLS=False
+DEFAULT_FROM_EMAIL=EduSphere <noreply@example.com>
 
-Students and parents have a protected `/my-portal/` dashboard. It only returns the signed-in student's profile or the children explicitly linked to a parent account. Role assignments are not editable through profile forms.
+LOGIN_THROTTLE_IDENTITY_ATTEMPTS=5
+LOGIN_THROTTLE_IP_ATTEMPTS=20
+LOGIN_THROTTLE_WINDOW=900
+PASSWORD_RESET_TIMEOUT=86400
 
-## Digital ID cards
+DIGITAL_ID_VERIFY_MAX_REQUESTS=60
+DIGITAL_ID_VERIFY_WINDOW=60
 
-All existing account roles can open **My digital ID** from the sidebar or dashboard. Complete, active Student, Teacher, and Staff profiles linked to active accounts receive a card automatically when saved or linked; users can also explicitly generate a card from that page. Incomplete, inactive, or unlinked profiles are not issued active cards. Card details are read from the linked profile, so edits appear on the existing card. A new current academic session issues a new card record while retaining earlier session records. The School Admin role is displayed as Principal, and Super Admin cards use optional contact, designation, and photo fields on the existing User profile; those fields are editable from **My profile** and use the standard validated image upload limits. The username is shown as the Admin ID. Student address is optional and backward-compatible; the card labels the existing guardian phone as guardian contact. Blood group is omitted because it is not collected by the current model.
+CSRF_TRUSTED_ORIGINS=
+```
 
-School Admins and Super Admins can browse and filter accounts by role, class, division, department, and academic year at `/digital-ids/`, issue replacements, revoke cards, and update the institution name, logo, address, contact numbers, email, and signature text at `/digital-ids/settings/`. Card previews flip between front and back; holders can print both sides or download a two-page CR80-sized PDF from `/digital-id/download.pdf`. Administrators can download another user's card from that user's card page. Card validity is set to the current academic session's end date. A new card record preserves prior revoked cards and uses a cryptographically random token in its QR URL; personal data and database IDs are not encoded in the QR code.
+| Variable(s) | Purpose and default behavior |
+|---|---|
+| `SECRET_KEY` | Required when `DEBUG=False`; generate a unique value and keep it secret. |
+| `DEBUG` | Defaults to `False` in settings. Use `True` only for local development. |
+| `ALLOWED_HOSTS` | Comma-separated hostnames; defaults to `127.0.0.1,localhost`. |
+| `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | MySQL connection. Defaults are `edusphere_db`, `root`, empty password, `127.0.0.1`, and `3306`; configure a least-privilege application user. |
+| `EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL` | Email delivery. With `DEBUG=True`, the default backend writes reset/credential messages to the console. Configure SMTP for real delivery. |
+| `CSRF_TRUSTED_ORIGINS` | Optional comma-separated full origins, including scheme (for example, `https://school.example.org`) when the deployment requires them. Never add `null`. |
+| `LOGIN_THROTTLE_IDENTITY_ATTEMPTS`, `LOGIN_THROTTLE_IP_ATTEMPTS`, `LOGIN_THROTTLE_WINDOW` | Failed-login limits and rolling window in seconds; defaults are 5, 20, and 900. |
+| `PASSWORD_RESET_TIMEOUT` | Password-reset token lifetime in seconds; defaults to 86,400 (24 hours). |
+| `DIGITAL_ID_VERIFY_MAX_REQUESTS`, `DIGITAL_ID_VERIFY_WINDOW` | Public Digital ID verification request limit and window in seconds; defaults are 60 per 60 seconds. |
+| `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | Optional HTTPS/HSTS controls. Production defaults enable HTTPS redirect and one-year HSTS when `DEBUG=False`; verify proxy and domain configuration before changing them. |
 
-Public verification is available at `/id/verify/<token>/`. It reports valid, invalid, expired, deactivated, and revoked states, and is rate-limited per client IP using `DIGITAL_ID_VERIFY_MAX_REQUESTS` and `DIGITAL_ID_VERIFY_WINDOW` (60 requests per 60 seconds by default). Valid public student checks show only the student's photo, name, admission number, class/section, academic year, institution, and validity. School Admins, Super Admins, and users assigned the Django permission `school.view_digital_id_sensitive_details` can expand additional details. Verification pages and photo responses are non-cacheable; the random token is a bearer credential, so cards should be handled as confidential identity documents.
+The settings module reads `.env` with `python-dotenv` and does not override environment variables already set by the process. `.env` is ignored by Git. Never copy real database, SMTP, or Django secrets into documentation or source control.
 
-Apply pending additive migrations with the normal deployment step, `python manage.py migrate`. They add the optional Student address and Admin/Principal profile fields plus the institution/card tables without rewriting existing profile records. Install the QR dependency with `python -m pip install -r requirements.txt`.
+## Screenshots
 
-The interface includes a persistent light/dark theme, collapsible desktop navigation, searchable student selectors, Chart.js dashboard analytics, image uploads (5 MB maximum), toast feedback, a sign-out confirmation dialog, and PDF exports for the filtered fee ledger and digital ID cards. Bootstrap 5, Bootstrap Icons, Chart.js, and Inter are loaded from their public CDNs, so the interface needs internet access to load those assets.
+No application screenshots are checked into the repository. The files under local `media/` are runtime uploads, not documentation screenshots, and are not linked here.
 
-## Roles and access
+> **Screenshots to add later:** reviewed captures of the role-aware dashboard, student management, staff/teacher management, attendance and fee workflows, Digital ID cards, and public QR verification. Add only approved, privacy-safe images before linking them from this section.
 
-- **Super Admin:** global system access.
-- **School Admin:** school records and institutional operations.
-- **Teacher:** assigned student groups and academic workflows.
-- **Staff:** their own linked employee record and staff workspace.
-- **Student:** their own linked student record and portal.
-- **Parent:** only explicitly linked children and their portal.
-- **Accountant:** fee structures, student fee assignments, and recorded payments.
+## Data model
 
-## Project architecture
-
-The established `school` app contains the custom user, student and staff records, attendance, and the original portal workflows. New domains are separated into Django apps under `apps/`:
-
-- `school/views/`: dashboard and portal, student, staff, attendance, fee, and profile views are separated by workflow.
-- `apps.academics`: sessions, classes, sections, enrollments, subjects, exams, results, rooms, and timetables.
-- `apps.finance`: fee categories, class/session fee structures, student fee assignments, and a `Payment` proxy over the existing payment table.
-- `apps.communication`: notices, events, and user notifications.
-- `apps.operations`: leave applications and append-only activity records.
-- `edusphere`: project settings and URL/ASGI/WSGI configuration.
-
-Each domain app owns its models, admin registration, and tests; transactional operations such as fee posting and timetable allocation live in `services.py`. The apps can add forms, URLs, views, and service tests as their user workflows are delivered.
-
-`school.Staff` and `finance.Payment` are proxy models over the existing `school.Employee` and `school.FeePayment` tables. This preserves current records and APIs without introducing duplicate staff or payment storage.
-
-## Database relationships
-
-The following ER diagram documents the core foreign-key and many-to-many-through relationships. `Payment` is a proxy for the existing `school.FeePayment` table, so it does not create a second payment ledger.
+The core identity records live in `school`; academic, fee, communication, and operations records are separated into their respective Django apps. Student and employee records can link to authentication accounts. Parent/student relationships are explicit join records. The `finance.Payment` and `school.Staff` models are proxies, not duplicate database tables.
 
 ```mermaid
 erDiagram
-    USER ||--o| STUDENT : account
-    USER ||--o| EMPLOYEE : account
-    USER ||--o| PARENT : account
-    EMPLOYEE }o--o| DEPARTMENT : belongs_to
-    EMPLOYEE ||--o| TEACHER : profile
+    USER o|--o| STUDENT : optionally_links
+    USER o|--o| EMPLOYEE : optionally_links
+    USER o|--|| PARENT : owns
+    EMPLOYEE ||--o| TEACHER : specializes_as
+    DEPARTMENT o|--o{ EMPLOYEE : groups
     PARENT ||--o{ PARENT_STUDENT : links
     STUDENT ||--o{ PARENT_STUDENT : linked_to
     ACADEMIC_SESSION ||--o{ CLASSROOM : contains
     CLASSROOM ||--o{ SECTION : contains
-    STUDENT ||--o{ ENROLLMENT : enrolls
+    STUDENT ||--o{ ENROLLMENT : enrolled_in
     SECTION ||--o{ ENROLLMENT : includes
     TEACHER ||--o{ SUBJECT_ASSIGNMENT : teaches
     SECTION ||--o{ SUBJECT_ASSIGNMENT : offers
     SUBJECT ||--o{ SUBJECT_ASSIGNMENT : assigned
-    STUDENT ||--o{ ATTENDANCE : records
+    STUDENT ||--o{ ATTENDANCE : has
     ACADEMIC_SESSION ||--o{ FEE_STRUCTURE : configures
     CLASSROOM ||--o{ FEE_STRUCTURE : priced_for
     FEE_CATEGORY ||--o{ FEE_STRUCTURE : categorizes
-    STUDENT ||--o{ STUDENT_FEE : charged
-    FEE_STRUCTURE ||--o{ STUDENT_FEE : assigns
-    STUDENT ||--o{ PAYMENT : pays
-    STUDENT_FEE o|--o{ PAYMENT : settles
-    ACADEMIC_SESSION ||--o{ EXAMINATION : schedules
-    EXAMINATION ||--o{ EXAM_SCHEDULE : contains
+    STUDENT ||--o{ STUDENT_FEE : assigned
+    FEE_STRUCTURE ||--o{ STUDENT_FEE : defines
+    STUDENT ||--o{ PAYMENT : makes
+    STUDENT_FEE o|--o{ PAYMENT : optionally_settles
+    ACADEMIC_SESSION ||--o{ EXAMINATION : contains
+    EXAMINATION ||--o{ EXAM_SCHEDULE : schedules
     SECTION ||--o{ EXAM_SCHEDULE : takes
     SUBJECT ||--o{ EXAM_SCHEDULE : tests
     EXAM_SCHEDULE ||--o{ RESULT : produces
     STUDENT ||--o{ RESULT : receives
-    SECTION ||--o{ TIMETABLE : scheduled
-    SUBJECT ||--o{ TIMETABLE : taught
-    TEACHER ||--o{ TIMETABLE : assigned
+    SECTION ||--o{ TIMETABLE : scheduled_for
+    TEACHER ||--o{ TIMETABLE : teaches
     ROOM ||--o{ TIMETABLE : hosts
-    SECTION o|--o{ NOTICE : targets
-    USER ||--o{ NOTIFICATION : receives
-    NOTICE o|--o{ NOTIFICATION : triggers
-    EVENT o|--o{ NOTIFICATION : triggers
+    USER ||--o{ DIGITAL_ID_CARD : holds
+    ACADEMIC_SESSION ||--o{ DIGITAL_ID_CARD : scopes
     EMPLOYEE ||--o{ LEAVE_APPLICATION : requests
     USER o|--o{ ACTIVITY_LOG : performs
+    USER ||--o{ NOTIFICATION : receives
 ```
 
-Database uniqueness and check constraints protect duplicate session/class/section/enrollment/subject assignments, fee structures and payments, exam results, and invalid dates, marks, amounts, capacities, and timetable periods. `Enrollment` is the canonical class allocation for the new academic workflows. Class-teacher and subject assignments scope teachers to actively enrolled students. The original student register still has its grade/section text fields for compatibility with the current forms; those fields and the older grade-based teacher assignment are transitional and should be removed when the register UI is switched to session/section enrollment.
+The diagram omits non-relational fields and some supporting entities for readability. `InstitutionProfile` is a singleton-style institution settings record. Uploaded images are stored through Django file fields under `MEDIA_ROOT`; the database stores file names, not image contents. See the app model files for field definitions and constraints.
 
-Monetary values use `DecimalField`. Student fee balances are derived from the assigned structure and recorded payments; `apps.finance.services.record_payment()` locks the fee assignment in a transaction and rejects overpayments. Timetable overlap checks are performed by `apps.academics.services.save_timetable_entry()`, which locks the affected section, teacher, and room before validation and save.
+## Security
 
-## Validation
+Security behavior visible in the current code includes:
 
-Run Django checks against the configured database. The MySQL server must be available:
+- Django’s custom `AbstractUser` model, password hashing, configured password validators, and authentication middleware.
+- Server-side role checks and object-scoped student and parent access.
+- CSRF middleware and template form tokens for state-changing requests.
+- `is_active` checks and first-use password-change handling for managed accounts.
+- Login throttling by a keyed account identifier and IP address.
+- Cryptographically random Digital ID tokens; personal student details and sequential database IDs are not encoded in QR URLs.
+- Digital ID status checks for revoked cards, expired cards, and deactivated/ineligible accounts, plus per-IP public verification rate limits.
+- Limited public verification details and permission-gated additional details; private profile photos use authorized application endpoints, while the verified student photo is intentionally part of public student ID verification.
+- Image validation and non-identifying generated file names for profile uploads.
+- Production-aware secure cookie, HTTPS redirect, HSTS, content-type, referrer, and frame settings.
 
-```powershell
-python manage.py check
-```
+These controls do not replace deployment review. For a real institution, use HTTPS, private media storage, protected database credentials, backups, SMTP configuration, monitored logs, and a reviewed operational security policy. Do not expose the entire `MEDIA_ROOT` as a public file directory.
 
-The automated workflow and domain-model tests use SQLite and do not require a running MySQL service:
+## Testing
+
+The isolated test settings use SQLite and do not require a MySQL server:
 
 ```powershell
 python manage.py test --settings=edusphere.test_settings
 ```
 
-Check that committed migrations match the models:
+Relevant test modules include:
+
+- `school/tests.py`, `school/test_backend_crud.py`, and `school/test_digital_ids.py` for account, core workflow, and Digital ID behavior.
+- `school/test_sample_data_command.py` for the local data-generation command.
+- `apps/academics/tests.py`, `apps/finance/tests.py`, `apps/communication/tests.py`, and `apps/operations/tests.py` for domain models and services.
+
+Run Django checks against the configured application settings and database:
 
 ```powershell
+python manage.py check
 python manage.py makemigrations --check --dry-run
 ```
 
-Production database migration steps:
+Before deploying schema changes, review the migrations and back up the target database. Apply migrations only to the intended database:
 
 ```powershell
 python manage.py migrate
 python manage.py check --deploy
 ```
 
-The application itself is configured to use MySQL via `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, and `DB_PORT`. Automated test success on SQLite does not replace validating schema migrations against the target MySQL 8 deployment.
+Passing the SQLite test suite is not a substitute for validating migrations and database behavior against the target MySQL 8.0 environment.
 
-Uploaded student, teacher, and staff photos use random, non-identifying names under `MEDIA_ROOT` (`media/` by default) and are returned by permission-checked endpoints. Staff and teacher profile pages reuse the shared photo-preview modal. Do not expose `MEDIA_ROOT` as a public web directory or bucket. For production, set `DEBUG=False`, configure HTTPS/HSTS, and provide `SECRET_KEY`, `ALLOWED_HOSTS`, trusted CSRF origins when needed, and secure database credentials through the environment.
+## Roadmap and current scope
 
-## Security
+### Present in the repository
 
-- Passwords use Django's password hashing and configured validators. CSRF protection, backend role checks, and object-level access restrictions protect authenticated workflows.
-- Mandatory first-use password changes, one-time reset links, and database-backed login throttling protect account credentials. Authentication successes, failures, password changes, and administrator resets are written to the activity log without recording passwords.
-- Set a unique secret key and database credentials through environment variables; never commit secrets.
-- The sample-data command is disabled when `DEBUG=False`; it has no built-in production credentials.
-- Keep dependencies current, serve only over HTTPS, configure production email and trusted hosts/origins, and run `check --deploy` before deployment.
-- Student images are validated and served only through an authorized application endpoint. Keep media storage private and back it up according to institutional policy.
+- Role-aware school administration, core people records, attendance, and fee payment workflows.
+- Administrative academic setup and record management.
+- Notices/events, leave records, activity logging, and Digital ID issue/verification workflows.
+- Django test settings and tests across the core and domain apps.
 
-## Future improvements
+### Planned or not currently exposed as user workflows
 
-- Future student-facing modules (such as library or transport) should reference the existing `school.Student` record with a foreign key instead of creating duplicate student identities or copying profile data.
-- Complete remaining CRUD pages and parent/student timetable, result, and fee views.
-- Expand the automated suite and validate migrations against a provisioned MySQL 8 instance.
-- Add institution-level tenancy, configurable grading/fee policies, and production-grade observability and backup procedures.
-- Replace public-CDN assets with self-hosted or institution-approved asset delivery where required.
+- Student/parent-facing timetable, published results, and assigned-fee balance pages.
+- Library and transport management, using the existing student identity rather than duplicating student records.
+- AI-assisted student analytics and expanded academic reporting.
+- A user-facing notification inbox and more complete communication delivery workflows.
+- Institution tenancy and deployment/operations automation.
+
+The repository does not identify a current active milestone, so no feature is labeled “in progress” here. The items above are not represented as implemented features.
+
+## Troubleshooting
+
+### MySQL connection errors
+
+1. Confirm the MySQL service is running and accepting connections at `DB_HOST` and `DB_PORT`.
+2. Verify `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in `.env` and confirm the MySQL account has privileges on that database.
+3. Check that the database uses `utf8mb4` and that the configured host matches the MySQL account’s host grant.
+
+### Missing database columns or pending migrations
+
+Do not reset or recreate a database to resolve a schema mismatch. Confirm which settings module and database are active, then inspect migration state:
+
+```powershell
+python manage.py showmigrations
+python manage.py makemigrations --check --dry-run
+```
+
+Review the pending migrations and take a backup before applying the migration plan to MySQL:
+
+```powershell
+python manage.py migrate
+```
+
+### `SECRET_KEY` configuration error
+
+Set `SECRET_KEY` in `.env` or the process environment. A secret is required when `DEBUG=False`. Generate a new value locally rather than reusing a key from another environment.
+
+### Sign-in or password recovery
+
+- Sign in with the account’s username or email address.
+- Confirm that the account is active and linked to the expected profile.
+- A newly created managed account must change its temporary password at first sign-in.
+- In local development, password-reset and initial-credential emails are written to the console by the default email backend. Configure SMTP for real email delivery.
+- Check the configured login throttle window if repeated failed attempts temporarily block sign-in.
+
+### CSRF rejection
+
+Keep `CsrfViewMiddleware` enabled and include `{% csrf_token %}` in internal POST forms. For a deployment on an additional HTTPS origin, configure that exact scheme-and-host origin in `CSRF_TRUSTED_ORIGINS`; do not trust the literal `null` origin or disable CSRF validation.
+
+### Static files and uploaded media
+
+- During local development, `DEBUG=True` enables Django's development static/media routes.
+- For deployment, configure static collection and serving (including `python manage.py collectstatic --noinput`).
+- Store user uploads privately and use the application's authorized photo endpoints; do not make all of `MEDIA_ROOT` public.
+
+## Contributing
+
+Contributions are welcome. No separate `CONTRIBUTING.md` is present, so use this lightweight workflow:
+
+1. Fork the repository and create a focused branch, for example `feature/attendance-export`.
+2. Keep changes scoped to one feature or fix and add or update focused tests.
+3. Install dependencies and run the test suite, Django checks, and migration consistency check described above.
+4. Review the diff for secrets, personal data, generated files, and unrelated changes.
+5. Open a pull request describing the behavior change, tests run, and any migration or configuration impact.
+
+For schema changes, include a migration and explain operational considerations. Do not include production data, `.env`, or uploaded media in a contribution.
+
+## License
+
+No `LICENSE`, `LICENCE`, or `COPYING` file is present in the repository. The project currently has **no specified open-source license**; do not assume that reuse, modification, or redistribution is permitted. Contact the project owner for licensing information.
+
+## Author
+
+**EduSphere project owner:** [amreshchaurasiyatechedu](https://github.com/amreshchaurasiyatechedu)
+
+- [GitHub profile](https://github.com/amreshchaurasiyatechedu)
+- [EduSphere repository](https://github.com/amreshchaurasiyatechedu/EduSphere-Management-System)
