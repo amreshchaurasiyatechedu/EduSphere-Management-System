@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Digital ID · EduSphere{% endblock %}
+{% block breadcrumb %}Digital ID{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/digital_id.css' %}">
+<script src="{% static 'js/digital_id.js' %}?v=3" defer></script>
+{% endblock %}
+{% block content %}
+<section class="page-heading digital-id-heading">
+    <div><span class="eyebrow">Digital identity</span><h1>{{ identity.name|default:display_name|default:"Digital ID" }}</h1><p>Current academic session · {{ session_name|default:"Not available" }}</p></div>
+    <div class="digital-id-actions">
+        {% if card %}<span class="status-pill id-status-{{ status }}">{{ status_label }}</span>{% endif %}
+        {% if card %}
+        <button class="button button-secondary button-small" type="button" data-id-card-flip aria-controls="digital-id-preview" aria-pressed="false">Show back</button>
+        {% if can_manage_cards and target_user_id != request.user.pk %}
+        <a class="button button-secondary button-small" href="{% url 'digital_id_user_pdf' target_user_id %}">Download PDF</a>
+        {% else %}
+        <a class="button button-secondary button-small" href="{% url 'digital_id_pdf' %}">Download PDF</a>
+        {% endif %}
+        {% endif %}
+        <button class="button button-secondary button-small" type="button" onclick="window.print()" {% if not card %}disabled{% endif %}>Print front &amp; back</button>
+        {% if not card or status == "expired" or status == "revoked" and can_manage_cards or needs_renewal and status != "revoked" %}
+        <form method="post" data-digital-id-post data-success-url="{% if can_manage_cards %}{% url 'digital_id_user_card' target_user_id %}{% else %}{% url 'digital_id_card' %}{% endif %}" action="{% if can_manage_cards %}{% url 'digital_id_issue' target_user_id %}{% else %}{% url 'digital_id_self_issue' %}{% endif %}">
+            {% csrf_token %}<button class="button button-primary button-small" type="submit">{% if needs_renewal and status != "revoked" %}Renew for current academic year{% elif card %}Issue replacement{% else %}Generate digital ID{% endif %}</button>
+            <span role="alert" data-digital-id-post-error hidden></span>
+        </form>
+        {% endif %}
+        {% if can_manage_cards and card and status != "revoked" %}
+        <form method="post" data-digital-id-post data-success-url="{% url 'digital_id_user_card' target_user_id %}" action="{% url 'digital_id_revoke' card.pk %}" data-confirm="Revoke this digital ID? Its QR code will no longer verify.">
+            {% csrf_token %}<button class="button button-quiet button-small" type="submit">Revoke ID</button>
+            <span role="alert" data-digital-id-post-error hidden></span>
+        </form>
+        {% endif %}
+        {% if can_manage_cards and card and status == "valid" %}
+        <form method="post" data-digital-id-post data-success-url="{% url 'digital_id_user_card' target_user_id %}" action="{% url 'digital_id_update' card.pk %}" data-confirm="Update this card from the current profile? Card number, QR token, and issue date will stay the same.">
+            {% csrf_token %}<button class="button button-secondary button-small" type="submit">Update card information</button>
+            <span role="alert" data-digital-id-post-error hidden></span>
+        </form>
+        {% endif %}
+    </div>
+</section>
+{% if card %}
+<div class="digital-id-preview">
+<section class="digital-id-stage" id="digital-id-preview" aria-label="Digital ID card front and back">
+<div class="digital-id-flipper">
+    <article class="digital-id-face digital-id-front">
+        <header class="id-institution">
+            {% if institution.logo %}<img class="id-logo" src="{{ institution.logo.url }}" alt="">{% else %}<span class="id-logo id-logo-fallback">E</span>{% endif %}
+            <div><strong>{{ institution.name }}</strong><small>Official identity card</small></div>
+            <span class="id-side-label">FRONT</span>
+        </header>
+        <div class="id-front-content">
+            <div class="id-photo-wrap">
+                {% if photo_url %}<img class="id-photo" src="{{ photo_url }}" alt="Photo of {{ identity.name }}">{% else %}<span class="id-photo id-photo-fallback">{{ identity.name|slice:":1"|upper }}</span>{% endif %}
+            </div>
+            <div class="id-person">
+                <h2>{{ identity.name }}</h2>
+                <span class="id-role">{{ identity.subtitle }}</span>
+                <dl>
+                    {% if identity.identifier %}<div><dt>{{ identity.identifier_label }}</dt><dd>{{ identity.identifier }}</dd></div>{% endif %}
+                    {% if identity.group %}<div><dt>{{ identity.group_label }}</dt><dd>{{ identity.group }}</dd></div>{% endif %}
+                    {% if identity.academic_year %}<div><dt>Academic year</dt><dd>{{ identity.academic_year }}</dd></div>{% endif %}
+                    {% if can_view_sensitive %}
+                        {% if identity.date_of_birth %}<div><dt>Date of birth</dt><dd>{{ identity.date_of_birth|date:"d M Y" }}</dd></div>{% endif %}
+                        {% if identity.phone %}<div><dt>{% if identity.role == "Student" %}Guardian contact{% else %}Contact{% endif %}</dt><dd>{{ identity.phone }}</dd></div>{% endif %}
+                        {% if identity.address %}<div><dt>Address</dt><dd>{{ identity.address }}</dd></div>{% endif %}
+                        {% if identity.email %}<div><dt>{% if identity.role == "Student" %}Email{% else %}Official email{% endif %}</dt><dd>{{ identity.email }}</dd></div>{% endif %}
+                        {% if identity.qualification %}<div><dt>Qualification</dt><dd>{{ identity.qualification }}</dd></div>{% endif %}
+                    {% endif %}
+                </dl>
+            </div>
+        </div>
+        <footer class="id-card-footer"><span>Card no. <strong>{{ card.card_number }}</strong></span><span>Valid through <strong>{{ card.valid_until|date:"d M Y" }}</strong></span></footer>
+    </article>
+    <article class="digital-id-face digital-id-back">
+        <header class="id-institution">
+            {% if institution.logo %}<img class="id-logo" src="{{ institution.logo.url }}" alt="">{% else %}<span class="id-logo id-logo-fallback">E</span>{% endif %}
+            <div><strong>{{ institution.name }}</strong><small>Scan to verify this card</small></div>
+            <span class="id-side-label">BACK</span>
+        </header>
+        <div class="id-back-content">
+            <div class="id-instructions">
+                <strong>Verification</strong>
+                <p>Scan the QR code using a phone camera. Confirm the card status and institution before accepting this ID.</p>
+                {% if institution.contact_phone %}<span>Institution: {{ institution.contact_phone }}</span>{% endif %}
+                {% if institution.emergency_phone %}<span>Emergency: {{ institution.emergency_phone }}</span>{% endif %}
+                {% if institution.email %}<span>{{ institution.email }}</span>{% endif %}
+                {% if institution.address %}<span>{{ institution.address }}</span>{% endif %}
+            </div>
+            <img class="id-qr" src="{{ qr_data }}" alt="QR code for secure digital ID verification">
+        </div>
+        <footer class="id-card-footer">
+            <span>Issued {{ card.issued_at|date:"d M Y" }} · Valid through {{ card.valid_until|date:"d M Y" }}</span>
+            <span class="id-signature"><strong>{{ institution.authorized_signatory|default:"Authorized signature" }}</strong><small>{{ institution.signatory_title|default:"Institution authority" }}</small></span>
+        </footer>
+    </article>
+</div>
+</section>
+</div>
+<p class="digital-id-print-note">For physical printing, use duplex mode and print at 100% scale. Card sides are sized to standard ID-card dimensions.</p>
+{% else %}
+<section class="panel digital-id-empty"><strong>No digital ID is available.</strong><p>An active account/profile and a current academic session are required.</p></section>
+{% endif %}
+{% if can_manage_settings %}<p class="digital-id-settings-link"><a class="text-link" href="{% url 'digital_id_settings' %}">Manage institution details →</a></p>{% endif %}
+{% endblock %}

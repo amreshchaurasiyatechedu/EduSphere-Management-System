@@ -1,0 +1,72 @@
+from .attendance import attendance_create, attendance_list
+from .dashboard import dashboard, my_portal
+from .digital_ids import (
+    digital_id_card,
+    digital_id_issue,
+    digital_id_list,
+    digital_id_photo,
+    digital_id_pdf,
+    digital_id_revoke,
+    digital_id_settings,
+    digital_id_update,
+    digital_id_verify,
+)
+from .fees import fee_create, fee_list, fee_report_pdf
+from .profile import profile
+from .accounts import account_create, account_delete, account_edit, account_list, account_reset_credentials
+from .staff import (
+    staff_create,
+    staff_detail,
+    staff_edit,
+    staff_list,
+    staff_photo,
+    teacher_create,
+    teacher_detail,
+    teacher_delete,
+    teacher_edit,
+    teacher_list,
+    teacher_photo,
+)
+from .students import student_create, student_delete, student_detail, student_edit, student_list, student_photo
+
+__all__ = [
+    "attendance_create",
+    "attendance_list",
+    "dashboard",
+    "digital_id_card",
+    "digital_id_issue",
+    "digital_id_list",
+    "digital_id_photo",
+    "digital_id_pdf",
+    "digital_id_revoke",
+    "digital_id_settings",
+    "digital_id_update",
+    "digital_id_verify",
+    "fee_create",
+    "fee_list",
+    "fee_report_pdf",
+    "my_portal",
+    "profile",
+    "account_create",
+    "account_delete",
+    "account_edit",
+    "account_list",
+    "account_reset_credentials",
+    "staff_create",
+    "staff_detail",
+    "staff_edit",
+    "staff_list",
+    "staff_photo",
+    "teacher_create",
+    "teacher_detail",
+    "teacher_delete",
+    "teacher_edit",
+    "teacher_list",
+    "teacher_photo",
+    "student_create",
+    "student_delete",
+    "student_detail",
+    "student_edit",
+    "student_list",
+    "student_photo",
+]

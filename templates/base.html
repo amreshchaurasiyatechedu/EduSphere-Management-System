@@ -1,0 +1,123 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#1A120E">
+    <title>{% block title %}EduSphere{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{% static 'css/edusphere.css' %}">
+    <script>
+        document.documentElement.dataset.theme = localStorage.getItem("edusphere-theme") || "dark";
+        if (localStorage.getItem("edusphere-sidebar") === "collapsed") {
+            document.documentElement.classList.add("sidebar-collapsed");
+        }
+    </script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body data-theme="dark">
+<svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-students" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1.5A5.5 5.5 0 0 1 8.5 13h1a5.5 5.5 0 0 1 5.5 5.5V20M16 5.2a3.5 3.5 0 0 1 0 6.7M17 14a5.5 5.5 0 0 1 4 5.3V20"/></symbol>
+    <symbol id="i-staff" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2M5 4l1.5 1.5M19 4l-1.5 1.5"/></symbol>
+    <symbol id="i-attendance" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 15l2.2 2.2L16 12"/></symbol>
+    <symbol id="i-fees" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M7 15h4M7 2v3M17 2v3"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></symbol>
+</svg>
+
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+        <a class="brand" href="{% url 'dashboard' %}" aria-label="EduSphere home">
+            <span class="brand-mark"><span></span><span></span><span></span></span>
+            <span class="brand-copy"><strong>EduSphere</strong><small>School &amp; College</small></span>
+        </a>
+        <div class="nav-caption">Workspace</div>
+        <nav class="primary-nav" aria-label="Main navigation">
+            {% for item in navigation_items %}
+            <a class="nav-link{% if request.resolver_match.url_name == item.url %} is-active{% endif %}" href="{% url item.url %}" title="{{ item.label }}"{% if request.resolver_match.url_name == item.url %} aria-current="page"{% endif %}>
+                <svg class="icon"><use href="#i-{{ item.icon }}"></use></svg>
+                <span>{{ item.label }}</span>
+                {% if request.resolver_match.url_name == item.url %}<span class="active-dot"></span>{% endif %}
+            </a>
+            {% endfor %}
+        </nav>
+        <div class="sidebar-bottom">
+            <div class="institution-card">
+                <span class="institution-icon">E</span>
+                <div><strong>EduSphere Academy</strong><small>Institution workspace</small></div>
+                <span class="online-dot"></span>
+            </div>
+            <div class="sidebar-user">
+                <div class="avatar">{{ request.user.first_name|default:request.user.username|slice:":1"|upper }}</div>
+                <div class="user-copy"><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><small>{{ role_label }}</small></div>
+                <form method="post" action="{% url 'logout' %}" class="logout-form" data-confirm="Sign out of your EduSphere workspace?">
+                    {% csrf_token %}
+                    <button class="icon-button logout-button" type="submit" aria-label="Sign out" title="Sign out">
+                        <svg class="icon"><use href="#i-chevron"></use></svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </aside>
+    <div class="sidebar-scrim" data-sidebar-close></div>
+    <main class="main-shell">
+        <header class="topbar">
+            <button type="button" class="icon-button menu-button" data-sidebar-toggle aria-label="Open navigation">
+                <svg class="icon"><use href="#i-menu"></use></svg>
+            </button>
+            <div class="breadcrumb"><span>EduSphere</span><svg class="icon"><use href="#i-chevron"></use></svg><strong>{% block breadcrumb %}Overview{% endblock %}</strong></div>
+            <div class="topbar-right">
+                <span class="today-label">{% now "l, d M Y" %}</span>
+                <span class="topbar-divider"></span>
+                <button type="button" class="icon-button theme-toggle" data-theme-toggle aria-label="Switch to light mode" title="Switch theme">
+                    <i class="bi bi-sun" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="icon-button sidebar-collapse-button" data-sidebar-collapse aria-label="Collapse sidebar" title="Collapse sidebar">
+                    <i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i>
+                </button>
+                <div class="topbar-avatar">{{ request.user.first_name|default:request.user.username|slice:":1"|upper }}</div>
+            </div>
+        </header>
+        <div class="page-content">
+            {% if messages %}
+                <div class="messages" aria-live="polite" aria-atomic="false">
+                    {% for message in messages %}<div class="message message-{{ message.tags }}" data-toast role="status"><span>{{ message }}</span><button type="button" class="toast-close" data-toast-dismiss aria-label="Dismiss notification">×</button></div>{% endfor %}
+                </div>
+            {% endif %}
+            {% block content %}{% endblock %}
+            <footer class="page-footer"><span>© {% now "Y" %} EduSphere</span><span>Thoughtful tools for better learning</span></footer>
+        </div>
+    </main>
+</div>
+<dialog class="confirm-dialog" data-confirm-dialog aria-labelledby="confirm-title">
+    <form method="dialog">
+        <span class="eyebrow">Please confirm</span>
+        <h2 id="confirm-title">Are you sure?</h2>
+        <p data-confirm-message>This action cannot be undone.</p>
+        <div class="dialog-actions">
+            <button type="submit" class="button button-quiet" value="cancel">Cancel</button>
+            <button type="submit" class="button button-primary" value="confirm" data-confirm-submit>Continue</button>
+        </div>
+    </form>
+</dialog>
+<div class="profile-photo-modal" data-profile-photo-modal role="dialog" aria-modal="true" aria-label="Profile photo preview" hidden>
+    <button type="button" class="profile-photo-close" data-profile-photo-close aria-label="Close photo preview">×</button>
+    <img data-profile-photo-image alt="">
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" defer></script>
+<script src="{% static 'js/app.js' %}" defer></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

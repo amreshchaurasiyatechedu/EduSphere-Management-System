@@ -1,0 +1,55 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#1A120E">
+    <title>Sign in · EduSphere</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{% static 'css/edusphere.css' %}">
+    <script>document.documentElement.dataset.theme = localStorage.getItem("edusphere-theme") || "dark";</script>
+</head>
+<body class="login-page" data-theme="dark">
+    <main class="login-layout">
+        <section class="login-brand-panel">
+            <a class="brand login-brand" href="{% url 'login' %}">
+                <span class="brand-mark"><span></span><span></span><span></span></span>
+                <span class="brand-copy"><strong>EduSphere</strong><small>School &amp; College</small></span>
+            </a>
+            <div class="login-message">
+                <span class="eyebrow">A better way to learn</span>
+                <h1>Every part of your institution, <em>in harmony.</em></h1>
+                <p>One calm, considered space for the people and moments that move education forward.</p>
+            </div>
+            <div class="login-panel-foot"><span class="login-orbit"></span><span>Designed for your school community</span></div>
+        </section>
+        <section class="login-form-panel">
+            <button type="button" class="icon-button login-theme-toggle" data-theme-toggle aria-label="Switch to light mode" title="Switch theme"><i class="bi bi-sun" aria-hidden="true"></i></button>
+            <div class="login-form-wrap">
+                <span class="eyebrow">Welcome back</span>
+                <h2>Sign in to your account</h2>
+                <p class="muted-copy">Enter your credentials to continue to your workspace.</p>
+                {% if form.errors %}<div class="form-errors" role="alert">{% if form.non_field_errors %}{{ form.non_field_errors.0 }}{% else %}Your username or password was not recognized. Please try again.{% endif %}</div>{% endif %}
+                <form method="post" class="login-form" data-loading-form>
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ next }}">
+                    <label for="id_username">Username or official email</label>
+                    <input class="form-input" type="text" name="username" id="id_username" autocomplete="username" required autofocus>
+                    <label for="id_password">Password</label>
+                    <input class="form-input" type="password" name="password" id="id_password" autocomplete="current-password" required>
+                    <button class="button button-primary button-wide" type="submit">Sign in <span aria-hidden="true">→</span></button>
+                </form>
+                <a class="login-reset-link" href="{% url 'password_reset' %}">Forgot your password?</a>
+                <p class="login-security"><span class="security-mark">✓</span> Your institution workspace is securely protected.</p>
+            </div>
+            <span class="login-copyright">© {% now "Y" %} EduSphere · School &amp; College Management</span>
+        </section>
+    </main>
+    <script src="{% static 'js/app.js' %}" defer></script>
+</body>
+</html>

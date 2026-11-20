@@ -1,0 +1,64 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>{{ status_label }} · EduSphere ID verification</title>
+    <link rel="stylesheet" href="{% static 'css/edusphere.css' %}">
+    <link rel="stylesheet" href="{% static 'css/digital_id.css' %}">
+</head>
+<body class="id-verification-page">
+    <main class="verification-shell">
+        <header class="verification-brand">
+            {% if institution.logo %}<img src="{{ institution.logo.url }}" alt="">{% else %}<span class="id-logo id-logo-fallback">E</span>{% endif %}
+            <div><strong>{{ institution.name }}</strong><small>Digital ID verification</small></div>
+        </header>
+        <section class="verification-result id-status-{{ status }}" aria-live="polite">
+            <span class="verification-mark" aria-hidden="true">{% if status == "valid" %}✓{% else %}×{% endif %}</span>
+            <div><span class="eyebrow">Card status</span><h1>{{ status_label }}</h1>
+                {% if status == "valid" %}<p>This card is currently active and was issued by {{ institution.name }}.</p>
+                {% elif status == "invalid" %}<p>This verification link is not recognized. Do not accept the card as valid.</p>
+                {% elif status == "expired" %}<p>This card is past its validity date. Ask the holder to contact the institution.</p>
+                {% elif status == "deactivated" %}<p>The account or linked profile is inactive. Ask the institution to confirm the holder's status.</p>
+                {% elif status == "revoked" %}<p>This card has been revoked and must not be accepted.</p>{% endif %}
+                {% if status == "rate_limited" %}<p>Too many verification requests were made from this network. Wait briefly before trying again.</p>{% endif %}
+            </div>
+        </section>
+        {% if status == "valid" and identity %}
+        <section class="verification-person">
+            {% if photo_url %}<img class="verification-photo" src="{{ photo_url }}" alt="Photo of {{ identity.name }}">{% endif %}
+            <div>
+                <span class="eyebrow">Verified identity</span>
+                <h2>{{ identity.name }}</h2>
+                <p>{{ identity.role }}{% if identity.subtitle %} · {{ identity.subtitle }}{% endif %}</p>
+                {% if identity.identifier %}<dl><div><dt>{% if identity.role == "Student" %}Admission number{% else %}Institution ID{% endif %}</dt><dd>{{ identity.identifier }}</dd></div>
+                    {% if identity.group %}<div><dt>{% if identity.role == "Student" %}Class / division{% else %}Department{% endif %}</dt><dd>{{ identity.group }}</dd></div>{% endif %}
+                    {% if identity.academic_year %}<div><dt>Academic year</dt><dd>{{ identity.academic_year }}</dd></div>{% endif %}
+                </dl>{% endif %}
+            </div>
+        </section>
+        {% if can_view_sensitive and sensitive_details %}
+        <details class="verification-sensitive">
+            <summary>Authorized additional details</summary>
+            <dl>
+                {% if sensitive_details.date_of_birth %}<div><dt>Date of birth</dt><dd>{{ sensitive_details.date_of_birth|date:"d M Y" }}</dd></div>{% endif %}
+                {% if sensitive_details.phone %}<div><dt>Contact</dt><dd>{{ sensitive_details.phone }}</dd></div>{% endif %}
+                {% if sensitive_details.address %}<div><dt>Address</dt><dd>{{ sensitive_details.address }}</dd></div>{% endif %}
+                {% if sensitive_details.email %}<div><dt>Email</dt><dd>{{ sensitive_details.email }}</dd></div>{% endif %}
+            </dl>
+        </details>
+        {% endif %}
+        {% endif %}
+        {% if card %}
+        <footer class="verification-footer">
+            <span>Card no. {{ card.card_number }}</span>
+            <span>Valid through {{ card.valid_until|date:"d M Y" }}</span>
+        </footer>
+        {% endif %}
+        <p class="verification-notice">Verification confirms the card status only. Do not use this page as proof of identity without checking the cardholder.</p>
+    </main>
+</body>
+</html>

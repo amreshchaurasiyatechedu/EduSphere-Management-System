@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{{ title }} · EduSphere{% endblock %}
+{% block breadcrumb %}{{ title }}{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div><span class="eyebrow">Academic administration</span><h1>{{ title }}</h1></div>
+    <a class="button button-primary" href="{% url add_url %}"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add record</a>
+</section>
+<section class="panel list-panel">
+    <form method="get" class="filter-row">
+        <label class="search-field">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" name="q" value="{{ query }}" placeholder="Search records" aria-label="Search records">
+        </label>
+        <button class="button button-secondary button-small" type="submit">Search</button>
+        {% if query %}<a class="clear-link" href="{{ request.path }}">Clear</a>{% endif %}
+        <span class="result-count">{{ page_obj.paginator.count|intcomma }} records</span>
+    </form>
+    {% if rows %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr>{% for column in columns %}<th>{{ column }}</th>{% endfor %}<th></th></tr></thead>
+            <tbody>
+            {% for row in rows %}
+                <tr>
+                    {% for value in row.values %}<td>{{ value }}</td>{% endfor %}
+                    <td class="table-actions">
+                        <a class="text-link" href="{% url edit_url row.pk %}">Edit</a>
+                        <a class="danger-link" href="{% url delete_url row.pk %}">Delete</a>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><span class="empty-symbol">✦</span><strong>No records found</strong><p>{% if query %}Try a different search.{% else %}Add the first record to begin.{% endif %}</p></div>
+    {% endif %}
+    {% include "school/pagination.html" %}
+</section>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Staff · EduSphere{% endblock %}
+{% block breadcrumb %}Staff{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div><span class="eyebrow">People &amp; learning</span><h1>Staff</h1><p>Your institution’s teaching and operations team.</p></div>
+    <div class="heading-actions"><a class="button button-secondary" href="{% url 'teachers' %}">Teacher profiles</a><a class="button button-primary" href="{% url 'staff_create' %}"><svg class="icon"><use href="#i-plus"></use></svg>Add staff member</a></div>
+</section>
+<section class="panel list-panel">
+    <form method="get" class="filter-row">
+        <label class="search-field"><svg class="icon"><use href="#i-search"></use></svg><input type="search" name="q" value="{{ query }}" placeholder="Search staff name, ID or role" aria-label="Search staff"></label>
+        <button class="button button-secondary button-small" type="submit">Search</button>
+        {% if query %}<a class="clear-link" href="{% url 'staff' %}">Clear</a>{% endif %}
+        <span class="result-count">{{ page_obj.paginator.count|intcomma }} staff members</span>
+    </form>
+    {% if page_obj.object_list %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Staff member</th><th>Employee ID</th><th>Designation</th><th>Department</th><th>Contact</th><th>Joined</th><th>Status</th><th></th></tr></thead>
+            <tbody>{% for employee in page_obj %}
+            <tr>
+                <td>
+                    <div class="person-cell">
+                        {% if employee.photo %}
+                        <button type="button" class="profile-photo-button" data-profile-photo-preview="{% url 'staff_photo' employee.pk %}" aria-label="Preview {{ employee.first_name }} {{ employee.last_name }} photo">
+                            <img class="table-avatar" src="{% url 'staff_photo' employee.pk %}" alt="">
+                        </button>
+                        {% else %}
+                        <span class="table-avatar">{{ employee.first_name|slice:":1" }}{{ employee.last_name|slice:":1" }}</span>
+                        {% endif %}
+                        <span><strong>{{ employee.first_name }} {{ employee.last_name }}</strong><small>{{ employee.email|default:"No email added" }}</small></span>
+                    </div>
+                </td>
+                <td class="mono">{{ employee.employee_id }}</td><td>{{ employee.designation }}</td><td>{{ employee.department|default:"—" }}</td>
+                <td>{{ employee.phone|default:"—" }}</td><td>{{ employee.date_joined|date:"d M Y" }}</td>
+                <td><span class="status-pill{% if employee.is_active %} status-enrolled{% else %} status-withdrawn{% endif %}">{% if employee.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+                <td><div class="table-actions"><a class="text-link" href="{% url 'staff_detail' employee.pk %}">Profile</a><a class="text-link" href="{% url 'staff_edit' employee.pk %}">Edit</a></div></td>
+            </tr>{% endfor %}</tbody>
+        </table>
+    </div>
+    {% else %}<div class="empty-state"><span class="empty-symbol">✦</span><strong>No staff members found</strong><p>{% if query %}Try a different search term.{% else %}Add your team to keep your institution directory in one place.{% endif %}</p>{% if not query %}<a class="button button-primary button-small" href="{% url 'staff_create' %}">Add staff member</a>{% endif %}</div>{% endif %}
+    {% include "school/pagination.html" %}
+</section>
+{% endblock %}

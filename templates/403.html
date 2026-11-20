@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Access restricted · EduSphere{% endblock %}
+{% block breadcrumb %}Access restricted{% endblock %}
+{% block content %}
+<section class="error-state panel">
+    <span class="error-code">403</span>
+    <span class="eyebrow">Access restricted</span>
+    <h1>This area isn’t in your role</h1>
+    <p>Your account does not have permission to view this page. Contact your institution administrator if you need access.</p>
+    <a class="button button-primary" href="{% url 'dashboard' %}">Return to overview</a>
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ object_type }} · EduSphere{% endblock %}
+{% block breadcrumb %}Confirm deletion{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div><span class="eyebrow">Irreversible action</span><h1>Delete {{ object_type }}</h1><p>Review this record before continuing.</p></div>
+</section>
+<section class="panel form-panel">
+    <p>Are you sure you want to delete <strong>{{ object }}</strong>? This action cannot be undone.</p>
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-actions"><a class="button button-quiet" href="{% if cancel_pk %}{% url cancel_url cancel_pk %}{% else %}{% url cancel_url %}{% endif %}">Cancel</a><button type="submit" class="button button-primary">Delete permanently</button></div>
+    </form>
+</section>
+{% endblock %}

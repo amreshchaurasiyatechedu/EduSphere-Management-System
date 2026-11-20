@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load humanize static %}
+{% block title %}Digital IDs · EduSphere{% endblock %}
+{% block breadcrumb %}Digital IDs{% endblock %}
+{% block extra_head %}
+<script src="{% static 'js/digital_id.js' %}?v=3" defer></script>
+{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div><span class="eyebrow">Identity management</span><h1>Digital IDs</h1><p>View, issue, and revoke identity cards for active accounts.</p></div>
+    <a class="button button-secondary" href="{% url 'digital_id_settings' %}">Institution details</a>
+</section>
+<section class="panel list-panel">
+    <form method="get" class="filter-row digital-id-filter-row">
+        <label class="search-field"><input type="search" name="q" value="{{ query }}" placeholder="Search name, username or email" aria-label="Search accounts"></label>
+        <label class="digital-id-filter"><span>Role</span><select name="role" aria-label="Filter by role"><option value="">All roles</option>{% for value, label in role_choices %}<option value="{{ value }}"{% if role_filter == value %} selected{% endif %}>{% if value == "school_admin" %}Principal{% elif value == "super_admin" %}Super Admin{% else %}{{ label }}{% endif %}</option>{% endfor %}</select></label>
+        <label class="digital-id-filter"><span>Class</span><select name="grade" aria-label="Filter by class"><option value="">All classes</option>{% for grade in grades %}<option value="{{ grade }}"{% if grade_filter == grade %} selected{% endif %}>{{ grade }}</option>{% endfor %}</select></label>
+        <label class="digital-id-filter"><span>Division</span><select name="section" aria-label="Filter by division"><option value="">All divisions</option>{% for section in sections %}<option value="{{ section }}"{% if section_filter == section %} selected{% endif %}>{{ section }}</option>{% endfor %}</select></label>
+        <label class="digital-id-filter"><span>Department</span><select name="department" aria-label="Filter by department"><option value="">All departments</option>{% for department in departments %}<option value="{{ department.pk }}"{% if department_filter == department.pk|stringformat:"s" %} selected{% endif %}>{{ department.name }}</option>{% endfor %}</select></label>
+        <label class="digital-id-filter"><span>Academic year</span><select name="session" aria-label="Filter by academic year"><option value="">All years</option>{% for session in sessions %}<option value="{{ session.pk }}"{% if session_filter == session.pk|stringformat:"s" %} selected{% endif %}>{{ session.name }}</option>{% endfor %}</select></label>
+        <button class="button button-secondary button-small" type="submit">Apply filters</button>
+        {% if query or role_filter or grade_filter or section_filter or department_filter or session_filter %}<a class="clear-link" href="{% url 'digital_id_list' %}">Clear</a>{% endif %}
+        <span class="result-count">{{ page_obj.paginator.count|intcomma }} accounts</span>
+    </form>
+    {% if rows %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Account</th><th>Email</th><th>Role</th><th>Card number</th><th>Status</th><th></th></tr></thead>
+            <tbody>{% for row in rows %}
+                <tr>
+                    <td><strong>{{ row.user.get_full_name|default:row.user.username }}</strong><small class="field-help">{{ row.user.username }}</small></td>
+                    <td>{{ row.user.email|default:"Not set" }}</td>
+                    <td>{{ row.role_label }}</td>
+                    <td class="mono">{% if row.card %}{{ row.card.card_number }}{% else %}—{% endif %}</td>
+                    <td><span class="status-pill id-status-{{ row.status|slugify }}">{{ row.status }}</span></td>
+                    <td>
+                        <div class="table-actions">
+                            <a class="text-link" href="{% url 'digital_id_user_card' row.user.pk %}">View / issue</a>
+                            {% if not row.user.is_active %}
+                            <span class="field-help">Account inactive</span>
+                            {% elif row.card and row.status == "Revoked" %}
+                            <form method="post" data-digital-id-post data-success-url="{% url 'digital_id_user_card' row.user.pk %}" action="{% url 'digital_id_issue' row.user.pk %}">{% csrf_token %}<button class="text-link" type="submit">Reissue</button><span role="alert" data-digital-id-post-error hidden></span></form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}</tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><strong>No accounts found</strong><p>Try a different search term.</p></div>
+    {% endif %}
+    {% include "school/pagination.html" %}
+</section>
+{% endblock %}

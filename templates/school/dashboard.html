@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{% if is_staff_workspace %}Staff workspace{% else %}Overview{% endif %} · EduSphere{% endblock %}
+{% block breadcrumb %}{% if is_staff_workspace %}Staff workspace{% else %}Overview{% endif %}{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">{% if is_staff_workspace %}Staff workspace{% else %}Institution overview{% endif %}</span>
+        <h1>Good morning, {{ request.user.first_name|default:request.user.username }}</h1>
+        <p>{% if is_staff_workspace %}Your staff account and personal workspace.{% else %}Here’s what’s happening across your campus today.{% endif %}</p>
+    </div>
+    <div class="heading-meta">
+        <a class="button button-secondary button-small" href="{% url 'digital_id_card' %}">My Digital ID</a>
+        {% if can_manage_digital_ids %}<a class="button button-secondary button-small" href="{% url 'digital_id_list' %}">Manage ID cards</a>{% endif %}
+        <span class="date-chip"><svg class="icon"><use href="#i-calendar"></use></svg>{{ today|date:"D, d M" }}</span>
+    </div>
+</section>
+
+{% if is_staff_workspace %}
+<section class="detail-grid">
+    <article class="panel detail-panel">
+        <span class="eyebrow">Staff profile</span>
+        {% if staff_profile %}
+        <h2>{{ staff_profile.first_name }} {{ staff_profile.last_name }}</h2>
+        <div class="detail-list">
+            <div><span>Employee ID</span><strong>{{ staff_profile.employee_id }}</strong></div>
+            <div><span>Designation</span><strong>{{ staff_profile.designation }}</strong></div>
+            <div><span>Department</span><strong>{{ staff_profile.department|default:"Not assigned" }}</strong></div>
+            <div><span>Employment status</span><strong>{% if staff_profile.is_active %}Active{% else %}Inactive{% endif %}</strong></div>
+        </div>
+        {% else %}
+        <h2>Your profile is not linked</h2>
+        <p>Ask your institution administrator to link your staff record to this account.</p>
+        {% endif %}
+    </article>
+    <article class="panel detail-panel">
+        <span class="eyebrow">Account security</span>
+        <h2>Keep your account up to date</h2>
+        <p>Review your contact details and use a strong, personal password.</p>
+        <div class="form-actions">
+            <a class="button button-secondary button-small" href="{% url 'profile' %}">My profile</a>
+            <a class="button button-primary button-small" href="{% url 'password_change' %}">Change password</a>
+        </div>
+    </article>
+</section>
+{% endif %}
+
+<section class="stat-grid" aria-label="Institution summary">
+    {% if can_view_students %}<article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Enrolled students</span><span class="stat-icon students-icon"><svg class="icon"><use href="#i-students"></use></svg></span></div>
+        <div class="stat-value">{{ active_students|intcomma }}</div>
+        <div class="stat-foot"><span class="stat-note">Active student register</span></div>
+    </article>{% endif %}
+    {% if can_view_staff %}<article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Active staff</span><span class="stat-icon staff-icon"><svg class="icon"><use href="#i-staff"></use></svg></span></div>
+        <div class="stat-value">{{ active_staff|intcomma }}</div>
+        <div class="stat-foot"><span class="stat-note">Teaching &amp; operations</span></div>
+    </article>{% endif %}
+    {% if can_view_fees %}<article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Collected this month</span><span class="stat-icon fees-icon"><svg class="icon"><use href="#i-fees"></use></svg></span></div>
+        <div class="stat-value"><span class="currency">₹</span>{{ month_total|floatformat:0|intcomma }}</div>
+        <div class="stat-foot"><span class="stat-note">Fee payments received</span></div>
+    </article>{% endif %}
+    {% if can_view_students %}<article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Attendance today</span><span class="stat-icon attendance-icon"><svg class="icon"><use href="#i-attendance"></use></svg></span></div>
+        <div class="stat-value">{{ attendance_rate }}<span class="stat-suffix">%</span></div>
+        <div class="stat-foot"><span class="stat-note">{{ attendance_count }} attendance records today</span></div>
+    </article>{% endif %}
+</section>
+
+<section class="dashboard-grid">
+    {% if can_view_fees %}
+    <article class="panel collection-panel">
+        <div class="panel-heading">
+            <div><span class="eyebrow">Finance</span><h2>Fee collection</h2><p>Recorded payments over the last six months</p></div>
+            <a class="text-link" href="{% url 'fees' %}">View report <span>→</span></a>
+        </div>
+        <div class="chart-summary"><strong>₹{{ month_total|floatformat:0|intcomma }}</strong><span>Collected this month</span></div>
+        <div class="chart-container" data-chart-loading>
+            <canvas id="fee-collection-chart" role="img" aria-label="Fee collection by month"></canvas>
+            {{ chart_data|json_script:"fee-chart-data" }}
+        </div>
+        <div class="chart-legend"><span class="legend-dot"></span> Fee payments</div>
+    </article>
+    {% endif %}
+    {% if can_view_students %}
+    <article class="panel attendance-panel">
+        <div class="panel-heading">
+            <div><span class="eyebrow">Campus pulse</span><h2>Today’s attendance</h2><p>Based on submitted student records</p></div>
+            <a class="icon-link" href="{% url 'attendance' %}" aria-label="View attendance"><svg class="icon"><use href="#i-chevron"></use></svg></a>
+        </div>
+        <div class="attendance-ring" style="--attendance:{{ attendance_rate }}%">
+            <div class="ring-center"><strong>{{ attendance_rate }}%</strong><span>present</span></div>
+        </div>
+        <div class="attendance-caption"><span class="legend-dot"></span>{{ attendance_count }} records logged today</div>
+        <a class="button button-secondary button-small button-wide" href="{% url 'attendance' %}">Open attendance register</a>
+    </article>
+    {% endif %}
+</section>
+
+{% if can_view_students %}
+<section class="panel table-panel">
+    <div class="panel-heading">
+        <div><span class="eyebrow">Student register</span><h2>Recently added students</h2></div>
+        <a class="text-link" href="{% url 'students' %}">All students <span>→</span></a>
+    </div>
+    {% if recent_students %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Student</th><th>Admission no.</th><th>Class</th><th>Guardian</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            {% for student in recent_students %}
+                <tr>
+                    <td>
+                        <div class="person-cell">
+                            {% if student.photo %}
+                            <button type="button" class="profile-photo-button" data-profile-photo-preview="{% url 'student_photo' student.pk %}" aria-label="Preview {{ student.full_name }} photo">
+                                <img class="table-avatar" src="{% url 'student_photo' student.pk %}" alt="">
+                            </button>
+                            {% else %}
+                            <span class="table-avatar">{{ student.first_name|slice:":1" }}{{ student.last_name|slice:":1" }}</span>
+                            {% endif %}
+                            <a class="person-copy" href="{% url 'student_detail' student.pk %}"><span><strong>{{ student.full_name }}</strong><small>{{ student.email|default:"No email added" }}</small></span></a>
+                        </div>
+                    </td>
+                    <td class="mono">{{ student.admission_number }}</td>
+                    <td>{{ student.grade }}{% if student.section %} · {{ student.section }}{% endif %}</td>
+                    <td>{{ student.guardian_name }}</td>
+                    <td><span class="status-pill status-{{ student.status }}">{{ student.get_status_display }}</span></td>
+                    <td><a class="row-arrow" href="{% url 'student_detail' student.pk %}" aria-label="View {{ student.full_name }}"><svg class="icon"><use href="#i-chevron"></use></svg></a></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><span class="empty-symbol">✦</span><strong>Your student register is ready</strong><p>Add your first student to begin building your campus overview.</p>{% if can_manage_students %}<a class="button button-primary button-small" href="{% url 'student_create' %}">Add a student</a>{% endif %}</div>
+    {% endif %}
+</section>
+{% endif %}
+
+{% if can_view_fees %}
+<section class="panel table-panel recent-payments-panel">
+    <div class="panel-heading">
+        <div><span class="eyebrow">Finance</span><h2>Recent fee payments</h2></div>
+        <a class="text-link" href="{% url 'fees' %}">All payments <span>→</span></a>
+    </div>
+    {% if recent_payments %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Receipt</th><th>Student</th><th>Fee type</th><th>Date</th><th>Amount</th><th>Method</th></tr></thead>
+            <tbody>{% for payment in recent_payments %}
+            <tr><td class="mono">{{ payment.receipt_number }}</td><td>{{ payment.student.full_name }}</td><td>{{ payment.fee_type }}</td><td>{{ payment.payment_date|date:"d M Y" }}</td><td class="amount-cell">₹{{ payment.amount|floatformat:2|intcomma }}</td><td>{{ payment.get_method_display }}</td></tr>
+            {% endfor %}</tbody>
+        </table>
+    </div>
+    {% else %}<div class="empty-compact">Recorded fee payments will appear here.</div>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,28 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#1A120E">
+    <title>{% block title %}Account security · EduSphere{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/edusphere.css' %}">
+</head>
+<body class="login-page">
+    <main class="auth-standalone panel">
+        <a class="brand" href="{% url 'login' %}">
+            <span class="brand-mark"><span></span><span></span><span></span></span>
+            <span class="brand-copy"><strong>EduSphere</strong><small>School &amp; College</small></span>
+        </a>
+        <div class="auth-form-content">
+            {% block auth_content %}{% endblock %}
+            <a class="login-reset-link" href="{% url 'login' %}">Return to sign in</a>
+        </div>
+        <span class="login-copyright">© {% now "Y" %} EduSphere · Account security</span>
+    </main>
+</body>
+</html>

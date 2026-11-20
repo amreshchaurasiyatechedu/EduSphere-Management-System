@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Something went wrong · EduSphere{% endblock %}
+{% block breadcrumb %}Service issue{% endblock %}
+{% block content %}
+<section class="error-state panel">
+    <span class="error-code">500</span>
+    <span class="eyebrow">Temporary service issue</span>
+    <h1>We couldn’t complete that request</h1>
+    <p>Please try again in a moment. If the issue continues, contact your institution administrator.</p>
+    <a class="button button-primary" href="{% url 'dashboard' %}">Return to overview</a>
+</section>
+{% endblock %}

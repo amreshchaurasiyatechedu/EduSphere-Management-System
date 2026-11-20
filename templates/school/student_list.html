@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Students · EduSphere{% endblock %}
+{% block breadcrumb %}Students{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div><span class="eyebrow">People &amp; learning</span><h1>Students</h1><p>Manage your student register and guardian information.</p></div>
+    {% if can_manage_students %}
+    <a class="button button-primary" href="{% url 'student_create' %}"><svg class="icon"><use href="#i-plus"></use></svg>Add student</a>
+    {% endif %}
+</section>
+<section class="panel list-panel">
+    <form method="get" class="filter-row">
+        <label class="search-field"><svg class="icon"><use href="#i-search"></use></svg><input type="search" name="q" value="{{ query }}" placeholder="Search name, admission no. or guardian" aria-label="Search students"></label>
+        <select class="select-input filter-select" name="status" aria-label="Filter by status">
+            <option value="">All statuses</option>
+            <option value="enrolled"{% if selected_status == "enrolled" %} selected{% endif %}>Enrolled</option>
+            <option value="graduated"{% if selected_status == "graduated" %} selected{% endif %}>Graduated</option>
+            <option value="withdrawn"{% if selected_status == "withdrawn" %} selected{% endif %}>Withdrawn</option>
+        </select>
+        <button class="button button-secondary button-small" type="submit">Filter</button>
+        {% if query or selected_status %}<a class="clear-link" href="{% url 'students' %}">Clear</a>{% endif %}
+        <span class="result-count">{{ page_obj.paginator.count|intcomma }} students</span>
+    </form>
+    {% if page_obj.object_list %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Student</th><th>Admission no.</th><th>Class</th><th>Guardian</th><th>Guardian contact</th><th>Admitted</th><th>Status</th><th></th></tr></thead>
+            <tbody>{% for student in page_obj %}
+            <tr>
+                <td>
+                    <div class="person-cell">
+                        {% if student.photo %}
+                        <button type="button" class="profile-photo-button" data-profile-photo-preview="{% url 'student_photo' student.pk %}" aria-label="Preview {{ student.full_name }} photo">
+                            <img class="table-avatar" src="{% url 'student_photo' student.pk %}" alt="">
+                        </button>
+                        {% else %}
+                        <span class="table-avatar">{{ student.first_name|slice:":1" }}{{ student.last_name|slice:":1" }}</span>
+                        {% endif %}
+                        <a class="person-copy" href="{% url 'student_detail' student.pk %}"><span><strong>{{ student.full_name }}</strong><small>{{ student.email|default:"No email added" }}</small></span></a>
+                    </div>
+                </td>
+                <td class="mono">{{ student.admission_number }}</td><td>{{ student.grade }}{% if student.section %} · {{ student.section }}{% endif %}</td>
+                <td>{{ student.guardian_name }}</td><td>{{ student.guardian_phone }}</td><td>{{ student.admitted_on|date:"d M Y" }}</td>
+                <td><span class="status-pill status-{{ student.status }}">{{ student.get_status_display }}</span></td>
+                <td><a class="row-arrow" href="{% url 'student_detail' student.pk %}" aria-label="View {{ student.full_name }}"><svg class="icon"><use href="#i-chevron"></use></svg></a></td>
+            </tr>{% endfor %}</tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><span class="empty-symbol">✦</span><strong>No students found</strong><p>{% if query or selected_status %}Try adjusting your search or filters.{% else %}There are no students in the classes assigned to your account.{% endif %}</p>{% if can_manage_students %}<a class="button button-primary button-small" href="{% url 'student_create' %}">Add a student</a>{% endif %}</div>
+    {% endif %}
+    {% include "school/pagination.html" %}
+</section>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Attendance · EduSphere{% endblock %}
+{% block breadcrumb %}Attendance{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div><span class="eyebrow">Academic operations</span><h1>Attendance</h1><p>A clear daily record of student presence.</p></div>
+    <a class="button button-primary" href="{% url 'attendance_create' %}"><svg class="icon"><use href="#i-plus"></use></svg>Record attendance</a>
+</section>
+<section class="panel list-panel">
+    <form method="get" class="filter-row">
+        <label class="date-filter"><span>Date</span><input class="form-input" type="date" name="date" value="{{ selected_date }}"></label>
+        <select class="select-input filter-select" name="status" aria-label="Filter by attendance status">
+            <option value="">All statuses</option>
+            <option value="present"{% if selected_status == "present" %} selected{% endif %}>Present</option>
+            <option value="late"{% if selected_status == "late" %} selected{% endif %}>Late</option>
+            <option value="absent"{% if selected_status == "absent" %} selected{% endif %}>Absent</option>
+            <option value="excused"{% if selected_status == "excused" %} selected{% endif %}>Excused</option>
+        </select>
+        <button class="button button-secondary button-small" type="submit">Apply filters</button>
+        {% if selected_date or selected_status %}<a class="clear-link" href="{% url 'attendance' %}">Clear</a>{% endif %}
+        <span class="result-count">{{ page_obj.paginator.count|intcomma }} records</span>
+    </form>
+    {% if page_obj.object_list %}
+    <div class="table-wrap">
+        <table><thead><tr><th>Student</th><th>Admission no.</th><th>Class</th><th>Date</th><th>Status</th><th>Note</th><th>Recorded by</th></tr></thead>
+        <tbody>{% for record in page_obj %}
+        <tr><td><a class="person-cell" href="{% url 'student_detail' record.student.pk %}"><span class="table-avatar">{{ record.student.first_name|slice:":1" }}{{ record.student.last_name|slice:":1" }}</span><span><strong>{{ record.student.full_name }}</strong><small>{{ record.student.guardian_name }}</small></span></a></td>
+            <td class="mono">{{ record.student.admission_number }}</td><td>{{ record.student.grade }}{% if record.student.section %} · {{ record.student.section }}{% endif %}</td>
+            <td>{{ record.date|date:"d M Y" }}</td><td><span class="status-pill status-{{ record.status }}">{{ record.get_status_display }}</span></td>
+            <td>{{ record.note|default:"—" }}</td><td>{{ record.marked_by.get_full_name|default:record.marked_by.username|default:"—" }}</td></tr>
+        {% endfor %}</tbody></table>
+    </div>
+    {% else %}<div class="empty-state"><span class="empty-symbol">✦</span><strong>No attendance records found</strong><p>{% if selected_date or selected_status %}No records match those filters.{% else %}Attendance records will appear here as your team submits them.{% endif %}</p><a class="button button-primary button-small" href="{% url 'attendance_create' %}">Record attendance</a></div>{% endif %}
+    {% include "school/pagination.html" %}
+</section>
+{% endblock %}

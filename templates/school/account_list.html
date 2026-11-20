@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Login accounts · EduSphere{% endblock %}
+{% block breadcrumb %}Login accounts{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div><span class="eyebrow">Central account management</span><h1>Login accounts</h1><p>Create credentials for students, teachers and staff.</p></div>
+    <a class="button button-primary" href="{% url 'account_create' %}"><svg class="icon"><use href="#i-plus"></use></svg>Create account</a>
+</section>
+<section class="panel list-panel">
+    <form method="get" class="filter-row">
+        <label class="search-field"><svg class="icon"><use href="#i-search"></use></svg><input type="search" name="q" value="{{ query }}" placeholder="Search username, email or name" aria-label="Search login accounts"></label>
+        <select class="select-input filter-select" name="role" aria-label="Filter by role">
+            <option value="">All roles</option>
+            <option value="student"{% if selected_role == "student" %} selected{% endif %}>Student</option>
+            <option value="teacher"{% if selected_role == "teacher" %} selected{% endif %}>Teacher</option>
+            <option value="staff"{% if selected_role == "staff" %} selected{% endif %}>Staff</option>
+        </select>
+        <button class="button button-secondary button-small" type="submit">Filter</button>
+        {% if query or selected_role %}<a class="clear-link" href="{% url 'account_list' %}">Clear</a>{% endif %}
+        <span class="result-count">{{ page_obj.paginator.count|intcomma }} accounts</span>
+    </form>
+    {% if page_obj.object_list %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Account</th><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th>Linked profile</th><th></th></tr></thead>
+            <tbody>
+            {% for account in page_obj %}
+            <tr>
+                <td><strong>{{ account.get_full_name|default:account.username }}</strong></td>
+                <td class="mono">{{ account.username }}</td>
+                <td>{{ account.email|default:"Not set" }}</td>
+                <td>{{ account.get_role_display }}</td>
+                <td>
+                    <span class="status-pill{% if account.is_active %} status-enrolled{% else %} status-withdrawn{% endif %}">{% if account.is_active %}Active{% else %}Inactive{% endif %}</span>
+                    {% if account.must_change_password %}<small class="field-help">Password change required</small>{% endif %}
+                </td>
+                <td>
+                    {% if account.student_profile %}{{ account.student_profile.full_name }}
+                    {% elif account.employee_profile %}{{ account.employee_profile.full_name|default:account.employee_profile }}
+                    {% else %}Not linked{% endif %}
+                </td>
+                <td>
+                    <div class="table-actions">
+                        <a class="text-link" href="{% url 'account_edit' account.pk %}">Edit</a>
+                        {% if account.is_active and account.email %}
+                        <form method="post" action="{% url 'account_reset_credentials' account.pk %}" data-confirm="Revoke the current password and email a password-reset link?">
+                            {% csrf_token %}
+                            <button class="text-link" type="submit">Reset credentials</button>
+                        </form>
+                        {% endif %}
+                        <a class="danger-link" href="{% url 'account_delete' account.pk %}">Delete</a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><span class="empty-symbol">✦</span><strong>No login accounts found</strong><p>Create a student, teacher or staff login account for this institution.</p><a class="button button-primary button-small" href="{% url 'account_create' %}">Create account</a></div>
+    {% endif %}
+    {% include "school/pagination.html" %}
+</section>
+{% endblock %}

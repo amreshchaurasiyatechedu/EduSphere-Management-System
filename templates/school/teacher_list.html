@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Teachers · EduSphere{% endblock %}
+{% block breadcrumb %}Teachers{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div><span class="eyebrow">People &amp; learning</span><h1>Teacher profiles</h1><p>Manage qualifications and teaching specializations for teacher accounts.</p></div>
+    <a class="button button-primary" href="{% url 'teacher_create' %}"><svg class="icon"><use href="#i-plus"></use></svg>Add teacher profile</a>
+</section>
+<section class="panel list-panel">
+    <form method="get" class="filter-row">
+        <label class="search-field"><svg class="icon"><use href="#i-search"></use></svg><input type="search" name="q" value="{{ query }}" placeholder="Search teacher, employee ID or qualification" aria-label="Search teachers"></label>
+        <button class="button button-secondary button-small" type="submit">Search</button>
+        {% if query %}<a class="clear-link" href="{% url 'teachers' %}">Clear</a>{% endif %}
+        <span class="result-count">{{ page_obj.paginator.count|intcomma }} teacher profiles</span>
+    </form>
+    {% if page_obj.object_list %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Teacher</th><th>Employee ID</th><th>Department</th><th>Qualification</th><th>Specialization</th><th></th></tr></thead>
+            <tbody>{% for teacher in page_obj %}
+            <tr>
+                <td>
+                    <div class="person-cell">
+                        {% if teacher.photo %}
+                        <button type="button" class="profile-photo-button" data-profile-photo-preview="{% url 'teacher_photo' teacher.pk %}" aria-label="Preview {{ teacher.staff.first_name }} {{ teacher.staff.last_name }} photo">
+                            <img class="table-avatar" src="{% url 'teacher_photo' teacher.pk %}" alt="">
+                        </button>
+                        {% else %}
+                        <span class="table-avatar">{{ teacher.staff.first_name|slice:":1" }}{{ teacher.staff.last_name|slice:":1" }}</span>
+                        {% endif %}
+                        <span><strong>{{ teacher.staff.first_name }} {{ teacher.staff.last_name }}</strong><small>{{ teacher.staff.email|default:"No email added" }}</small></span>
+                    </div>
+                </td>
+                <td class="mono">{{ teacher.staff.employee_id }}</td>
+                <td>{{ teacher.staff.department|default:"—" }}</td>
+                <td>{{ teacher.qualification|default:"—" }}</td>
+                <td>{{ teacher.specialization|default:"—" }}</td>
+                <td><div class="table-actions"><a class="text-link" href="{% url 'teacher_detail' teacher.pk %}">Profile</a><a class="text-link" href="{% url 'teacher_edit' teacher.pk %}">Edit</a><a class="danger-link" href="{% url 'teacher_delete' teacher.pk %}">Delete</a></div></td>
+            </tr>{% endfor %}</tbody>
+        </table>
+    </div>
+    {% else %}<div class="empty-state"><span class="empty-symbol">✦</span><strong>No teacher profiles found</strong><p>{% if query %}Try a different search term.{% else %}Create a teacher profile for an active staff account with the Teacher role.{% endif %}</p>{% if not query %}<a class="button button-primary button-small" href="{% url 'teacher_create' %}">Add teacher profile</a>{% endif %}</div>{% endif %}
+    {% include "school/pagination.html" %}
+</section>
+{% endblock %}

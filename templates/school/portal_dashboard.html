@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}My portal · EduSphere{% endblock %}
+{% block breadcrumb %}My portal{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div><span class="eyebrow">{% if is_parent %}Parent portal{% else %}Student portal{% endif %}</span><h1>{% if is_parent %}Your linked children{% else %}My learning{% endif %}</h1><p>Only profiles linked to your account are shown here.</p></div>
+    {% if not is_parent %}<a class="button button-secondary button-small" href="{% url 'digital_id_card' %}">My Digital ID</a>{% endif %}
+</section>
+<section class="portal-student-grid">
+    {% for student in students %}
+    <article class="panel portal-student-card">
+        <div class="detail-title">
+            {% if student.photo %}<img class="detail-avatar detail-photo" src="{% url 'student_photo' student.pk %}" alt="Photo of {{ student.full_name }}">{% else %}<span class="detail-avatar">{{ student.first_name|slice:":1" }}{{ student.last_name|slice:":1" }}</span>{% endif %}
+            <div><span class="eyebrow">{{ student.admission_number }}</span><h2>{{ student.full_name }}</h2><p>{{ student.grade }}{% if student.section %} · {{ student.section }}{% endif %}</p></div>
+        </div>
+        <a class="button button-secondary button-small" href="{% url 'student_detail' student.pk %}">View linked profile</a>
+    </article>
+    {% empty %}
+    <div class="panel empty-state"><span class="empty-symbol">✦</span><strong>{% if is_parent %}No student profiles are linked yet{% else %}Your student profile is not linked yet{% endif %}</strong><p>Ask your institution administrator to link the correct student profile to this account.</p></div>
+    {% endfor %}
+</section>
+{% if students %}
+<section class="stat-grid portal-stats">
+    <article class="stat-card"><div class="stat-label">Attendance records</div><div class="stat-value">{{ attendance_count|intcomma }}</div><div class="stat-foot"><span class="stat-note">Across linked profiles</span></div></article>
+    <article class="stat-card"><div class="stat-label">Recorded fee payments</div><div class="stat-value"><span class="currency">₹</span>{{ fee_total|floatformat:0|intcomma }}</div><div class="stat-foot"><span class="stat-note">Payment history to date</span></div></article>
+</section>
+<section class="detail-grid">
+    <article class="panel detail-panel"><span class="eyebrow">Attendance</span><h2>Recent attendance</h2>
+        {% if attendance_records %}
+        <div class="table-wrap"><table><thead><tr><th>Student</th><th>Date</th><th>Status</th></tr></thead><tbody>{% for record in attendance_records %}<tr><td>{{ record.student.full_name }}</td><td>{{ record.date|date:"d M Y" }}</td><td><span class="status-pill status-{{ record.status }}">{{ record.get_status_display }}</span></td></tr>{% endfor %}</tbody></table></div>
+        {% else %}<div class="empty-compact">Attendance records will appear here when they are entered by the school.</div>{% endif %}
+    </article>
+    <article class="panel detail-panel"><span class="eyebrow">Fee history</span><h2>Recent payments</h2>
+        {% if payments %}
+        <div class="payment-list">{% for payment in payments %}<div class="payment-row"><span class="payment-info"><strong>{{ payment.student.full_name }} · {{ payment.fee_type }}</strong><small>{{ payment.payment_date|date:"d M Y" }} · {{ payment.receipt_number }}</small></span><strong class="amount-cell">₹{{ payment.amount|floatformat:2|intcomma }}</strong></div>{% endfor %}</div>
+        {% else %}<div class="empty-compact">Recorded fee payments will appear here.</div>{% endif %}
+    </article>
+</section>
+{% endif %}
+{% endblock %}
